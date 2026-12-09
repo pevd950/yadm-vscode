@@ -3,7 +3,7 @@
   "displayName": "yadm Manager",
   "publisher": "pevd950",
   "description": "Manage yadm-tracked dotfiles in VS Code",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -20,13 +20,20 @@
     "source control"
   ],
   "engines": {
-    "vscode": "^1.85.0"
+    "vscode": "^1.85.0",
+    "node": "^22.13.0 || >=24"
   },
   "categories": [
     "SCM Providers"
   ],
   "activationEvents": [],
   "main": "./out/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false
+    },
+    "virtualWorkspaces": false
+  },
   "contributes": {
     "commands": [
       {
@@ -116,13 +123,14 @@
     "watch": "tsc -watch -p ./",
     "pretest": "npm run compile && npm run lint",
     "lint": "eslint src",
-    "test": "vscode-test"
+    "test": "vscode-test",
+    "test:vsix": "node scripts/test-vsix.cjs"
   },
   "devDependencies": {
     "@types/vscode": "1.85.0",
     "@types/mocha": "^10.0.10",
     "@types/node": "24.x",
-    "@vscode/vsce": "^3.6.2",
+    "@vscode/vsce": "4.1.1",
     "typescript-eslint": "^8.61.1",
     "eslint": "^10.5.0",
     "typescript": "^6.0.3",

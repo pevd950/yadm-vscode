@@ -58,7 +58,9 @@ async function smoke(vsix, version) {
       extensionDevelopmentPath: driver,
       extensionTestsPath: driverTest,
       launchArgs: [workspace, ...vscodeArgs, '--disable-telemetry'],
-      extensionTestsEnv: env,
+      // Simulate VS Code inheriting ordinary Git settings from its launcher.
+      // Keep the fixture's own yadm initialization on the clean environment.
+      extensionTestsEnv: { ...env, GIT_GLOB_PATHSPECS: '1', GIT_ICASE_PATHSPECS: '1' },
     });
   } finally {
     fs.rmSync(root, { recursive: true, force: true });

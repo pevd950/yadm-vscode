@@ -54,6 +54,9 @@ code --profile Dotfiles --install-extension yadm-vscode-0.0.2.vsix
 
 ## Development
 
+Use Node.js 22.13 or later on the 22.x line, or Node.js 24 or later,
+for development and packaging. This does not change the extension’s VS Code compatibility.
+
 ```bash
 npm ci
 npm run compile

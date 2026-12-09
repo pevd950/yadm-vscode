@@ -23,7 +23,10 @@ async function run() {
   const file = path.join(home, tracked);
   fs.writeFileSync(file, 'disposable extension smoke fixture\n');
   await vscode.commands.executeCommand('yadm.track', vscode.Uri.file(file));
-  const staged = execFileSync('yadm', ['ls-files', '-z'], { cwd: home, encoding: 'utf8' });
+  const env = { ...process.env };
+  delete env.GIT_GLOB_PATHSPECS;
+  delete env.GIT_ICASE_PATHSPECS;
+  const staged = execFileSync('yadm', ['ls-files', '-z'], { cwd: home, encoding: 'utf8', env });
   assert.deepEqual(staged.split('\0').filter(Boolean), [tracked]);
   await vscode.commands.executeCommand('yadm.refreshTrackedFiles');
   console.log(`PASS: installed yadm Manager ${extension.packageJSON.version} in VS Code ${vscode.version}; activated, registered commands, tracked a file, refreshed`);

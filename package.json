@@ -20,7 +20,8 @@
     "source control"
   ],
   "engines": {
-    "vscode": "^1.85.0"
+    "vscode": "^1.85.0",
+    "node": "^22.13.0 || >=24"
   },
   "categories": [
     "SCM Providers"

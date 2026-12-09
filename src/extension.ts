@@ -69,10 +69,15 @@ function getYadmExecutable(): string {
 }
 
 async function runYadm(args: string[]): Promise<string> {
+	// "--" ends option parsing; selected file paths must also be literal to Git.
+	// Git rejects literal mode when either inherited option is enabled.
+	const env = { ...process.env };
+	delete env.GIT_GLOB_PATHSPECS;
+	delete env.GIT_ICASE_PATHSPECS;
+	env.GIT_LITERAL_PATHSPECS = '1';
 	const { stdout } = await execFileAsync(getYadmExecutable(), args, {
 		cwd: homedir(),
-		// "--" ends option parsing; selected file paths must also be literal to Git.
-		env: { ...process.env, GIT_LITERAL_PATHSPECS: '1' },
+		env,
 		encoding: 'utf8',
 		maxBuffer: 10 * 1024 * 1024,
 	});

@@ -28,12 +28,17 @@ It does not publish to Marketplace.
    verify the extension version:
 
    ```bash
-   code --profile Dotfiles --install-extension pevd950.yadm-vscode
+   code --profile Dotfiles --install-extension pevd950.yadm-vscode --force
    code --profile Dotfiles --list-extensions --show-versions
    ```
 
 For future automation, use
 [GitHub Actions Trusted Publishing](https://code.visualstudio.com/api/working-with-extensions/publishing-extension#publish-with-github-actions-and-trusted-publishing)
 in a separate, approval-gated workflow. Give only the publishing job
-`id-token: write` and publish the verified VSIX with `vsce publish --oidc --packagePath`.
+`id-token: write` and publish the verified VSIX (replace the example filename for later releases):
+
+```bash
+npx --no-install vsce publish --oidc --packagePath ./yadm-vscode-0.0.2.vsix
+```
+
 Global Azure DevOps PATs were retired on December 1, 2026.

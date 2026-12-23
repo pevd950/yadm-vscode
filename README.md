@@ -10,7 +10,7 @@ your home directory.
 - [yadm](https://yadm.io/) installed and initialized.
 - Local desktop VS Code 1.85 or newer on Linux or macOS with yadm on PATH.
 - The effective yadm worktree must be your home directory. A non-default root is
-  rejected before listing or changing files.
+  rejected before forwarding a tracking or listing Git command. Yadm's own introspection may still run configured hooks.
 - Remote SSH, WSL, dev containers, native Windows, browser-only, virtual and
   untrusted workspaces are not supported by this preview.
 - Automated installed-extension testing uses Linux; macOS is not yet covered by
@@ -20,7 +20,7 @@ your home directory.
 
 - Browse tracked files in the **Yadm Tracked Files** Explorer view.
 - Track selected individual Explorer files or the active editor with **Yadm: Track with Yadm**. Folder staging and linked-folder traversal are rejected; a symlink file itself can be tracked.
-- Stop tracking selected individual tracked files while keeping them locally with **Yadm: Stop Tracking with Yadm**. Review the exact path list in the confirmation. Folder and untracked selections are rejected.
+- Stop tracking selected individual tracked files while keeping them locally with **Yadm: Stop Tracking with Yadm**. Review the exact path list in the confirmation. Folder and untracked selections are rejected. Already-tracked files that have been deleted locally can still be untracked.
 - Refresh the tracked-files tree on demand. Tracking and untracking also
   refresh VS Code's built-in Git Source Control view.
 

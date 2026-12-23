@@ -42,14 +42,14 @@ async function verify(YadmWorkspace, home) {
   fs.symlinkSync(dir, linkedParent);
   const core = new YadmWorkspace(home, 'yadm');
   const baseline = await core.list();
-  await assert.rejects(core.track([f, dir]), /existing files only/);
+  await assert.rejects(core.track([f, dir]), /Select individual files, not folders/);
   assert.deepEqual(await core.list(), baseline, 'mixed selection must not be partially staged');
   await assert.rejects(core.track([path.join(linkedParent, 'child.txt')]), /linked folder/);
   await assert.rejects(core.track([path.dirname(home)]), /inside your home/);
   assert.equal(await core.track([f, f]), 1);
   assert.deepEqual(await core.list(), [...baseline, 'workspace/selected [x].txt'].sort());
   let asked = false;
-  await assert.rejects(core.stopTracking([dir], async () => { asked = true; return true; }), /existing files only/);
+  await assert.rejects(core.stopTracking([dir], async () => { asked = true; return true; }), /Select individual files, not folders/);
   assert.equal(asked, false);
   await assert.rejects(core.stopTracking([other], async () => { asked = true; return true; }), /already tracked/);
   assert.equal(asked, false);
@@ -65,7 +65,7 @@ async function verify(YadmWorkspace, home) {
       fs.renameSync(f, backup);
       fs.mkdirSync(f);
       return true;
-    }), /existing files only/);
+    }), /Select individual files, not folders/);
     assert.ok((await core.list()).includes('workspace/selected [x].txt'));
   } finally {
     if (fs.existsSync(backup)) {
@@ -90,6 +90,25 @@ async function verify(YadmWorkspace, home) {
   assert.ok(fs.lstatSync(link).isSymbolicLink());
   assert.deepEqual(await core.list(), baseline);
 
+  const gone = path.join(home, 'workspace', 'gone.txt');
+  const goneDir = path.join(home, 'workspace', 'gone-folder');
+  const goneChild = path.join(goneDir, 'child.txt');
+  fs.mkdirSync(goneDir);
+  fs.writeFileSync(gone, 'deleted tracked file');
+  fs.writeFileSync(goneChild, 'deleted tracked child');
+  assert.equal(await core.track([gone, goneChild]), 2);
+  fs.unlinkSync(gone);
+  fs.unlinkSync(goneChild);
+  fs.rmdirSync(goneDir);
+  assert.equal(await core.stopTracking([gone, goneChild], async paths => {
+    assert.deepEqual(paths, ['workspace/gone.txt', 'workspace/gone-folder/child.txt']);
+    return true;
+  }), 2);
+  assert.deepEqual(await core.list(), baseline);
+  assert.ok(!fs.existsSync(gone) && !fs.existsSync(goneDir));
+  await assert.rejects(core.track([gone]), /Tracking requires existing files/);
+  await assert.rejects(core.stopTracking([gone], async () => true), /already tracked/);
+
   const missing = new YadmWorkspace(home, path.join(home, 'missing-yadm'));
   await assert.rejects(missing.list(), /Install yadm/);
   const alternateHome = fs.mkdtempSync(path.join(os.tmpdir(), 'yadm-alternate-'));
@@ -102,13 +121,25 @@ async function verify(YadmWorkspace, home) {
       const alt = new YadmWorkspace(alternateHome, 'yadm');
       await assert.rejects(alt.list(), /Run yadm init/);
       yadm(alternateHome, ['init', '-w', alternate]);
+      const altFile = path.join(alternate, 'link##default');
+      const generated = path.join(alternate, 'link');
+      fs.writeFileSync(altFile, 'tracked alternate fixture\n');
+      // Direct Git fixture setup avoids yadm automatic processing.
+      const repo = yadm(alternateHome, ['introspect', 'repo']).trim();
+      execFileSync('git', ['--git-dir', repo, '--work-tree', alternate, 'add', '--', 'link##default'], {
+        cwd: alternate, env: fixtureEnv(alternateHome), stdio: 'pipe',
+      });
+      fs.rmSync(generated, { force: true });
       await assert.rejects(alt.list(), /worktree is your home directory/);
+      assert.ok(!fs.existsSync(generated), 'alternate rejection must not trigger auto-alt');
       await assert.rejects(alt.track([path.join(alternateHome, 'file.txt')]), /worktree is your home directory/);
-      assert.equal(yadm(alternateHome, ['ls-files', '-z']), '');
+      assert.ok(!fs.existsSync(generated), 'alternate tracking rejection must not trigger auto-alt');
+      const index = execFileSync('git', ['--git-dir', repo, 'ls-files', '-z'], { cwd: alternate, env: fixtureEnv(alternateHome), encoding: 'utf8' });
+      assert.equal(index, 'link##default\0');
       assert.equal(fs.readFileSync(path.join(alternate, 'file.txt'), 'utf8'), 'alternate fixture\n');
     });
   } finally { fs.rmSync(alternateHome, { recursive: true, force: true }); }
-  console.log('PASS: literal multi-select, file-only atomic rejection, linked parent, outside home, cancel/confirm, post-confirm revalidation, symlink file, index removal and local preservation, missing/uninitialized yadm, alternate worktree');
+  console.log('PASS: literal multi-select, file-only atomic rejection, linked parent, outside home, cancel/confirm, post-confirm revalidation, symlink file, deleted tracked file/parent, index removal and local preservation, missing/uninitialized yadm, alternate worktree with no auto-alt');
 }
 
 async function standalone() {

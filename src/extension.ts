@@ -1,10 +1,8 @@
-import { execFile } from 'node:child_process';
 import { homedir } from 'node:os';
-import { isAbsolute, relative, resolve, sep } from 'node:path';
-import { promisify } from 'node:util';
+import { resolve } from 'node:path';
 import * as vscode from 'vscode';
 
-const execFileAsync = promisify(execFile);
+import { YadmWorkspace } from './yadm';
 
 interface TrackedNode {
 	name: string;
@@ -14,6 +12,7 @@ interface TrackedNode {
 }
 
 class TrackedFilesProvider implements vscode.TreeDataProvider<TrackedNode> {
+	setMessage: (value: string | undefined) => void = () => {};
 	private readonly changes = new vscode.EventEmitter<TrackedNode | undefined>();
 	readonly onDidChangeTreeData = this.changes.event;
 
@@ -49,8 +48,14 @@ class TrackedFilesProvider implements vscode.TreeDataProvider<TrackedNode> {
 			return node.children;
 		}
 
-		const stdout = await runYadm(['ls-files', '-z']);
-		return buildTree(stdout.split('\0').filter(Boolean));
+		try {
+			const paths = await workspace().list();
+			this.setMessage(paths.length ? undefined : 'No files tracked. Select an individual file and choose Track with Yadm.');
+			return buildTree(paths);
+		} catch (error) {
+			this.setMessage(error instanceof Error ? error.message : String(error));
+			return [];
+		}
 	}
 }
 
@@ -68,20 +73,11 @@ function getYadmExecutable(): string {
 	return 'yadm';
 }
 
-async function runYadm(args: string[]): Promise<string> {
-	// "--" ends option parsing; selected file paths must also be literal to Git.
-	// Git rejects literal mode when either inherited option is enabled.
-	const env = { ...process.env };
-	delete env.GIT_GLOB_PATHSPECS;
-	delete env.GIT_ICASE_PATHSPECS;
-	env.GIT_LITERAL_PATHSPECS = '1';
-	const { stdout } = await execFileAsync(getYadmExecutable(), args, {
-		cwd: homedir(),
-		env,
-		encoding: 'utf8',
-		maxBuffer: 10 * 1024 * 1024,
-	});
-	return stdout;
+function workspace(): YadmWorkspace {
+	if (vscode.env.remoteName || vscode.env.uiKind !== vscode.UIKind.Desktop || process.platform === 'win32') {
+		throw new Error('This preview supports local desktop VS Code on Linux and macOS. Remote, browser and Windows workspaces are not supported.');
+	}
+	return new YadmWorkspace(homedir(), getYadmExecutable());
 }
 
 function selectedUris(first?: vscode.Uri | TrackedNode, selection?: vscode.Uri[]): vscode.Uri[] {
@@ -101,19 +97,12 @@ function selectedUris(first?: vscode.Uri | TrackedNode, selection?: vscode.Uri[]
 	return activeUri?.scheme === 'file' ? [activeUri] : [];
 }
 
-function homeRelativePaths(uris: vscode.Uri[]): string[] {
-	const home = homedir();
+function selectedFiles(uris: vscode.Uri[]): string[] {
 	return uris.map(uri => {
 		if (uri.scheme !== 'file') {
 			throw new Error('Yadm can only manage local files.');
 		}
-
-		const path = relative(home, uri.fsPath);
-		if (!path || path === '..' || path.startsWith(`..${sep}`) || isAbsolute(path)) {
-			throw new Error('Select a file or folder inside your home directory.');
-		}
-
-		return path;
+		return uri.fsPath;
 	});
 }
 
@@ -127,15 +116,14 @@ async function track(
 	first?: vscode.Uri | TrackedNode,
 	selection?: vscode.Uri[],
 ): Promise<void> {
-	const paths = homeRelativePaths(selectedUris(first, selection));
-	if (!paths.length) {
-		void vscode.window.showInformationMessage('Open or select a file inside your home directory first.');
+	const files = selectedFiles(selectedUris(first, selection));
+	if (!files.length) {
+		void vscode.window.showInformationMessage('Open or select individual files inside your home directory first.');
 		return;
 	}
-
-	await runYadm(['add', '--', ...paths]);
+	const count = await workspace().track(files);
 	await refresh(provider);
-	void vscode.window.showInformationMessage(`Yadm is now tracking ${paths.length} selected item(s).`);
+	void vscode.window.showInformationMessage(`Yadm is now tracking ${count} selected file(s).`);
 }
 
 async function stopTracking(
@@ -143,24 +131,23 @@ async function stopTracking(
 	first?: vscode.Uri | TrackedNode,
 	selection?: vscode.Uri[],
 ): Promise<void> {
-	const paths = homeRelativePaths(selectedUris(first, selection));
-	if (!paths.length) {
-		void vscode.window.showInformationMessage('Open or select a tracked file inside your home directory first.');
+	const files = selectedFiles(selectedUris(first, selection));
+	if (!files.length) {
+		void vscode.window.showInformationMessage('Open or select tracked files inside your home directory first.');
 		return;
 	}
-
-	const confirmation = await vscode.window.showWarningMessage(
-		`Stop tracking ${paths.length} selected item(s)? The local files will be kept.`,
-		{ modal: true },
-		'Stop Tracking',
-	);
-	if (confirmation !== 'Stop Tracking') {
-		return;
+	const count = await workspace().stopTracking(files, async paths => {
+		const confirmation = await vscode.window.showWarningMessage(
+			`Stop tracking ${paths.length} selected file(s)? The local files will be kept.`,
+			{ modal: true, detail: paths.map(path => JSON.stringify(path)).join('\n') },
+			'Stop Tracking',
+		);
+		return confirmation === 'Stop Tracking';
+	});
+	if (count) {
+		await refresh(provider);
+		void vscode.window.showInformationMessage(`Yadm stopped tracking ${count} selected file(s).`);
 	}
-
-	await runYadm(['rm', '--cached', '-r', '--', ...paths]);
-	await refresh(provider);
-	void vscode.window.showInformationMessage(`Yadm stopped tracking ${paths.length} selected item(s).`);
 }
 
 function showCommandError(error: unknown): void {
@@ -199,9 +186,11 @@ export function buildTree(paths: string[]): TrackedNode[] {
 
 export function activate(context: vscode.ExtensionContext): void {
 	const provider = new TrackedFilesProvider();
+	const view = vscode.window.createTreeView('yadm.trackedFiles', { treeDataProvider: provider });
+	provider.setMessage = value => { view.message = value; };
 
 	context.subscriptions.push(
-		vscode.window.registerTreeDataProvider('yadm.trackedFiles', provider),
+		view,
 		vscode.commands.registerCommand('yadm.refreshTrackedFiles', () => provider.refresh()),
 		vscode.commands.registerCommand('yadm.track', (first?: vscode.Uri, selection?: vscode.Uri[]) =>
 			track(provider, first, selection).catch(showCommandError)),

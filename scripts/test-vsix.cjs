@@ -33,6 +33,7 @@ async function smoke(vsix, version) {
     }));
     const driverTest = path.join(driver, 'smoke.cjs');
     fs.copyFileSync(path.join(__dirname, 'vsix-smoke.cjs'), driverTest);
+    fs.copyFileSync(path.join(__dirname, 'verify-yadm-core.cjs'), path.join(driver, 'verify-yadm-core.cjs'));
 
     const env = {
       ...process.env,

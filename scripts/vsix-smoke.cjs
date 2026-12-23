@@ -29,6 +29,9 @@ async function run() {
   const staged = execFileSync('yadm', ['ls-files', '-z'], { cwd: home, encoding: 'utf8', env });
   assert.deepEqual(staged.split('\0').filter(Boolean), [tracked]);
   await vscode.commands.executeCommand('yadm.refreshTrackedFiles');
+  // Exercise mutation service from the actual installed VSIX, not the source checkout.
+  const { YadmWorkspace } = require(path.join(extension.extensionPath, 'out', 'yadm.js'));
+  await require('./verify-yadm-core.cjs').verify(YadmWorkspace, home);
   console.log(`PASS: installed yadm Manager ${extension.packageJSON.version} in VS Code ${vscode.version}; activated, registered commands, tracked a file, refreshed`);
 }
 

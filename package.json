@@ -75,19 +75,19 @@
       "view/item/context": [
         {
           "command": "yadm.stopTracking",
-          "when": "view == yadm.trackedFiles",
+          "when": "view == yadm.trackedFiles && viewItem == yadmTrackedFile",
           "group": "inline"
         }
       ],
       "explorer/context": [
         {
           "command": "yadm.track",
-          "when": "resourceScheme == file",
+          "when": "resourceScheme == file && !explorerResourceIsFolder",
           "group": "7_modification@10"
         },
         {
           "command": "yadm.stopTracking",
-          "when": "resourceScheme == file",
+          "when": "resourceScheme == file && !explorerResourceIsFolder",
           "group": "7_modification@11"
         }
       ],
@@ -124,7 +124,8 @@
     "pretest": "npm run compile && npm run lint",
     "lint": "eslint src",
     "test": "vscode-test",
-    "test:vsix": "node scripts/test-vsix.cjs"
+    "test:vsix": "node scripts/test-vsix.cjs",
+    "test:core": "npm run compile && node scripts/verify-yadm-core.cjs"
   },
   "devDependencies": {
     "@types/vscode": "1.85.0",
@@ -140,5 +141,6 @@
   "overrides": {
     "diff": "^8.0.4",
     "serialize-javascript": "^7.0.6"
-  }
+  },
+  "preview": true
 }

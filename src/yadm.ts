@@ -81,7 +81,8 @@ export class YadmWorkspace {
 		try {
 			return await lstat(path);
 		} catch (error) {
-			if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+			const { code } = error as NodeJS.ErrnoException;
+			if (code === 'ENOENT' || code === 'ENOTDIR') {
 				return undefined;
 			}
 			throw error;

@@ -109,6 +109,24 @@ async function verify(YadmWorkspace, home) {
   await assert.rejects(core.track([gone]), /Tracking requires existing files/);
   await assert.rejects(core.stopTracking([gone], async () => true), /already tracked/);
 
+  const replacedDir = path.join(home, 'workspace', 'replaced-folder');
+  const replacedChild = path.join(replacedDir, 'child.txt');
+  const replacedNested = path.join(replacedDir, 'nested', 'child.txt');
+  fs.mkdirSync(path.dirname(replacedNested), { recursive: true });
+  fs.writeFileSync(replacedChild, 'previous tracked file');
+  fs.writeFileSync(replacedNested, 'previous nested tracked file');
+  assert.equal(await core.track([replacedChild, replacedNested]), 2);
+  fs.rmSync(replacedDir, { recursive: true });
+  fs.writeFileSync(replacedDir, 'replacement local file');
+  assert.equal(await core.stopTracking([replacedChild, replacedNested], async paths => {
+    assert.deepEqual(paths, ['workspace/replaced-folder/child.txt', 'workspace/replaced-folder/nested/child.txt']);
+    return true;
+  }), 2);
+  assert.deepEqual(await core.list(), baseline);
+  assert.equal(fs.readFileSync(replacedDir, 'utf8'), 'replacement local file');
+  await assert.rejects(core.track([replacedChild]));
+  await assert.rejects(core.stopTracking([replacedNested], async () => true), /already tracked/);
+
   const missing = new YadmWorkspace(home, path.join(home, 'missing-yadm'));
   await assert.rejects(missing.list(), /Install yadm/);
   const alternateHome = fs.mkdtempSync(path.join(os.tmpdir(), 'yadm-alternate-'));
@@ -139,7 +157,7 @@ async function verify(YadmWorkspace, home) {
       assert.equal(fs.readFileSync(path.join(alternate, 'file.txt'), 'utf8'), 'alternate fixture\n');
     });
   } finally { fs.rmSync(alternateHome, { recursive: true, force: true }); }
-  console.log('PASS: literal multi-select, file-only atomic rejection, linked parent, outside home, cancel/confirm, post-confirm revalidation, symlink file, deleted tracked file/parent, index removal and local preservation, missing/uninitialized yadm, alternate worktree with no auto-alt');
+  console.log('PASS: literal multi-select, file-only atomic rejection, linked parent, outside home, cancel/confirm, post-confirm revalidation, symlink file, deleted tracked file/parent and file-replaced parent, index removal and local preservation, missing/uninitialized yadm, alternate worktree with no auto-alt');
 }
 
 async function standalone() {

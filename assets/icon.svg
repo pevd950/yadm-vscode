@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>Yadm Manager</title>
+  <desc>A configuration file with a three-node version-control branch.</desc>
+  <rect x="4" y="4" width="248" height="248" rx="48" fill="#142932"/>
+  <rect x="5" y="5" width="246" height="246" rx="47" fill="none" stroke="#294550" stroke-width="2"/>
+  <path d="M79 45h58l44 44v107a15 15 0 0 1-15 15H90a15 15 0 0 1-15-15V60a15 15 0 0 1 15-15z" fill="#0c1c23" transform="translate(3 5)"/>
+  <path d="M90 40h48l44 44v111a15 15 0 0 1-15 15H90a15 15 0 0 1-15-15V55a15 15 0 0 1 15-15z" fill="#e8f3ef"/>
+  <path d="M138 40v32a12 12 0 0 0 12 12h32z" fill="#92b8b7"/>
+  <path d="M108 116v55m0-11c0-20 41-23 41-45" fill="none" stroke="#11766e" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="108" cy="111" r="11" fill="#11766e"/>
+  <circle cx="108" cy="177" r="11" fill="#11766e"/>
+  <circle cx="149" cy="111" r="11" fill="#11766e"/>
+  <circle cx="52" cy="193" r="10" fill="#73dfbf"/>
+</svg>

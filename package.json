@@ -2,9 +2,14 @@
   "name": "yadm-vscode",
   "displayName": "yadm Manager",
   "publisher": "pevd950",
-  "description": "Manage yadm-tracked dotfiles in VS Code",
-  "version": "0.0.2",
+  "description": "Browse, track, and stop tracking yadm-managed dotfiles in VS Code — without scanning your entire home directory.",
+  "version": "0.0.3",
   "license": "MIT",
+  "icon": "assets/icon.png",
+  "galleryBanner": {
+    "color": "#142932",
+    "theme": "dark"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/pevd950/yadm-vscode.git"
@@ -17,7 +22,8 @@
     "yadm",
     "dotfiles",
     "git",
-    "source control"
+    "source control",
+    "configuration"
   ],
   "engines": {
     "vscode": "^1.85.0",

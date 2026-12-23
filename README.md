@@ -1,36 +1,59 @@
 # Yadm Manager
 
-Manage yadm-tracked dotfiles without asking Git to scan every untracked file in
-your home directory.
+**Your dotfiles, right in VS Code.**
 
-> **Preview:** this release deliberately supports individual files in a local yadm home worktree.
+Browse the files you already manage with [yadm](https://yadm.io/), add individual
+files to its index, and stop tracking files without deleting your local copies.
+The extension does not ask Git to scan every untracked file in your home
+directory.
 
-## Requirements
+> **Preview:** For local desktop VS Code on Linux and macOS, with an initialized
+> yadm repository whose worktree is your home directory.
 
-- [yadm](https://yadm.io/) installed and initialized.
-- Local desktop VS Code 1.85 or newer on Linux or macOS with yadm on PATH.
-- The effective yadm worktree must be your home directory. A non-default root is
-  rejected before forwarding a tracking or listing Git command. Yadm's own introspection may still run configured hooks.
-- Remote SSH, WSL, dev containers, native Windows, browser-only, virtual and
-  untrusted workspaces are not supported by this preview.
-- Automated installed-extension testing uses Linux; macOS is not yet covered by
-  that automated test.
+## What you can do
 
-## Features
+- **Browse your dotfiles.** Open **Yadm Tracked Files** in the Explorer to see
+  your tracked files in a familiar folder tree. Click a file to open it.
+- **Track individual files.** Select one or more files in the Explorer, or open
+  a file in the editor, and run **Yadm: Track with Yadm**.
+- **Stop tracking, keep the files.** Run **Yadm: Stop Tracking with Yadm...** on
+  selected tracked files and review the exact paths before confirming. Local
+  files stay in place; tracked entries for already-deleted files can be removed
+  from the index too.
+- **Refresh when you need to.** Use the refresh action in the tracked-files view.
+  Tracking and untracking also refresh VS Code's built-in Git Source Control
+  view.
 
-- Browse tracked files in the **Yadm Tracked Files** Explorer view.
-- Track selected individual Explorer files or the active editor with **Yadm: Track with Yadm**. Folder staging and linked-folder traversal are rejected; a symlink file itself can be tracked.
-- Stop tracking selected individual tracked files while keeping them locally with **Yadm: Stop Tracking with Yadm**. Review the exact path list in the confirmation. Folder and untracked selections are rejected. Already-tracked files that have been deleted locally can still be untracked.
-- Refresh the tracked-files tree on demand. Tracking and untracking also
-  refresh VS Code's built-in Git Source Control view.
+## Get started
 
-The extension always passes selected paths directly to yadm without invoking a
-shell. It never runs a whole-home untracked-file scan. Opening the tracked-files
-view runs yadm to check the configured worktree and list tracked files; yadm may
-run your configured local hooks. Stop Tracking uses non-recursive
-`yadm rm --cached` and requires confirmation. If yadm is missing or uninitialized,
-the view explains the prerequisite; it never initializes or changes your setup
-automatically.
+1. Install and initialize [yadm](https://yadm.io/) independently; this extension
+   does not initialize a repository for you.
+2. Install **Yadm Manager** in local desktop VS Code 1.85 or newer.
+3. Open a trusted local workspace, then expand **Yadm Tracked Files** in the
+   Explorer. If the view reports a prerequisite, check your yadm installation
+   and configured home worktree.
+4. Use the Explorer context menu or the Command Palette to track and stop
+   tracking individual files.
+
+## Designed for a local home worktree
+
+The preview deliberately limits operations to individual files in a yadm home
+worktree. Folder staging and linked-folder traversal are rejected; a symlink
+file itself can be tracked. Untracking folders and untracked selections is
+rejected.
+
+Selected paths are passed directly to yadm without invoking a shell. A
+non-default worktree is rejected before forwarding a tracking or listing Git
+command. Opening the tracked-files view runs yadm to verify your worktree and
+list tracked files; yadm can run your configured local hooks, including during
+introspection. Stop Tracking uses non-recursive `yadm rm --cached` after
+confirmation.
+
+**Supported:** local desktop VS Code 1.85+ on Linux or macOS. Automated
+installed-extension tests run on Linux; they do not yet cover macOS.
+
+**Not supported in this preview:** Remote SSH, WSL, dev containers, native
+Windows, browser-only, virtual, or untrusted workspaces.
 
 ## Configuration
 
@@ -38,33 +61,39 @@ automatically.
 extension uses `git.path` if it points to yadm, then falls back to `yadm` on
 `PATH`.
 
-To use VS Code's built-in Source Control UI with yadm as well, create a dedicated
-VS Code profile and set these profile settings:
+If you also want to use VS Code's built-in Source Control UI with yadm, create a
+dedicated VS Code profile and set these profile settings:
 
 ```json
 {
-	"git.path": "/path/to/yadm",
-	"git.untrackedChanges": "hidden"
+  "git.path": "/path/to/yadm",
+  "git.untrackedChanges": "hidden"
 }
 ```
 
 Hiding untracked changes is important because otherwise VS Code runs
-`git status -uall` across the entire home directory. New files can still be
-added with **Yadm: Track with Yadm**.
+`git status -uall` across your entire home directory. New files can still be
+added using **Yadm: Track with Yadm**.
 
-## Installation
+## Installation and feedback
 
-Install from the VS Code Marketplace when available. GitHub releases also
-contain a VSIX that can be installed into a specific profile:
+Install from the VS Code Marketplace when available. [GitHub releases](https://github.com/pevd950/yadm-vscode/releases)
+also provide a VSIX and checksum. You can install a downloaded VSIX in a
+specific profile:
 
 ```bash
-code --profile Dotfiles --install-extension yadm-vscode-0.0.2.vsix
+code --profile Dotfiles --install-extension yadm-vscode-0.0.3.vsix
 ```
+
+Found a problem? [Open an issue](https://github.com/pevd950/yadm-vscode/issues)
+with your VS Code version, yadm version, operating system, and a reproducible
+example that does not contain your private configuration files.
 
 ## Development
 
-Use Node.js 22.13 or later on the 22.x line, or Node.js 24 or later,
-for development and packaging. This does not change the extension’s VS Code compatibility.
+Use Node.js 22.13 or later on the 22.x line, or Node.js 24 or later, for
+development and packaging. This does not change the extension's VS Code
+compatibility.
 
 ```bash
 npm ci

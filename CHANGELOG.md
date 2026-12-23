@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.0.3
+
+- Polish the Marketplace listing with an original icon, concise description, and clearer setup and usage guidance.
+- No changes to tracking, untracking, or worktree validation from 0.0.2.
+
 ## 0.0.2
 
 - Handle selected paths literally when adding or removing tracked files.
